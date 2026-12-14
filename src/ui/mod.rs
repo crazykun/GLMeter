@@ -111,6 +111,10 @@ impl MenuEntry {
     }
 }
 
+/// 菜单图标约定：只用单色字形（↻ ↩ ↗ ✎ ⚙ ℹ ✕ ✓），避免 macOS 上彩色
+/// emoji（⚡📝🔍 等）与单色字形混排显得杂乱。⚡ ⚠ ⏳ ⚙ ℹ 这类有彩色
+/// 默认样式的字符，须在字符串里追加 `\u{FE0E}`（VS15）强制文本样式；
+/// 📝 🔍 🆕 等纯 emoji 码位没有单色字形，只能换成上面的单色符号。
 pub fn menu_entries(state: &UiState) -> Vec<MenuEntry> {
     let mut v = Vec::new();
     match &state.status {
@@ -129,7 +133,7 @@ pub fn menu_entries(state: &UiState) -> Vec<MenuEntry> {
         }
         Status::Err(msg) => {
             for line in wrap(msg, 28).into_iter().take(3) {
-                v.push(MenuEntry::Info(format!("⚠ {line}")));
+                v.push(MenuEntry::Info(format!("⚠\u{FE0E} {line}")));
             }
         }
         Status::Ok(s) => {
@@ -182,7 +186,7 @@ pub fn menu_entries(state: &UiState) -> Vec<MenuEntry> {
 
     v.push(MenuEntry::Separator);
     if let Some(busy) = &state.busy {
-        v.push(MenuEntry::Info(format!("⏳ {busy}")));
+        v.push(MenuEntry::Info(format!("⏳\u{FE0E} {busy}")));
     }
     v.push(MenuEntry::Button {
         id: ID_ACTIVATE,
@@ -199,11 +203,11 @@ pub fn menu_entries(state: &UiState) -> Vec<MenuEntry> {
     });
     v.push(MenuEntry::Button {
         id: ID_SETTINGS,
-        text: "⚙ 设置".into(),
+        text: "⚙\u{FE0E} 设置".into(),
     });
     v.push(MenuEntry::Button {
         id: ID_CONFIG,
-        text: "📝 打开配置文件".into(),
+        text: "✎ 打开配置文件".into(),
     });
     // 更新 / 关于 / 退出：独立分组
     v.push(MenuEntry::Separator);
@@ -213,24 +217,24 @@ pub fn menu_entries(state: &UiState) -> Vec<MenuEntry> {
     match state.update.as_ref().map(|i| &i.status) {
         Some(UpdateStatus::Newer { latest, .. }) => v.push(MenuEntry::Button {
             id: ID_VIEW_UPDATE,
-            text: format!("🆕 新版本 v{latest} 可用 · 点击前往更新"),
+            text: format!("↗ 新版本 v{latest} 可用 · 点击前往更新"),
         }),
         status => v.push(MenuEntry::Button {
             id: ID_CHECK_UPDATE,
             text: match status {
-                Some(UpdateStatus::Latest) => format!("🔍 检查更新（✓ 已是最新 v{VERSION}）"),
+                Some(UpdateStatus::Latest) => format!("↻ 检查更新（✓ 已是最新 v{VERSION}）"),
                 Some(UpdateStatus::Failed(e)) => format!(
-                    "🔍 检查更新（⚠ {}）",
+                    "↻ 检查更新（⚠\u{FE0E} {}）",
                     e.chars().take(16).collect::<String>()
                 ),
-                _ => "🔍 检查更新".to_string(),
+                _ => "↻ 检查更新".to_string(),
             },
         }),
     }
     v.push(MenuEntry::Button {
         id: ID_ABOUT,
         // 点击 → 弹出关于窗口（版本 + 官网用量 / 邀请注册 / GitHub 入口）
-        text: format!("ℹ 关于 GLMeter v{VERSION}"),
+        text: format!("ℹ\u{FE0E} 关于 GLMeter v{VERSION}"),
     });
     v.push(MenuEntry::Button {
         id: ID_QUIT,
@@ -241,8 +245,8 @@ pub fn menu_entries(state: &UiState) -> Vec<MenuEntry> {
 
 fn activate_text(state: &UiState) -> &'static str {
     match &state.status {
-        Status::Ok(s) if s.needs_activation() => "⚡ 激活 5 小时额度（当前未激活）",
-        _ => "⚡ 激活额度（发送 \"1\"）",
+        Status::Ok(s) if s.needs_activation() => "⚡\u{FE0E} 激活 5 小时额度（当前未激活）",
+        _ => "⚡\u{FE0E} 激活额度（发送 \"1\"）",
     }
 }
 
@@ -301,7 +305,7 @@ pub(crate) fn fmt_expire(s: &str) -> &str {
 pub fn title_text(state: &UiState) -> String {
     let mut s = render_template(&state.cfg.tray_title, state);
     if state.busy.is_some() {
-        s = format!("⏳ {s}");
+        s = format!("⏳\u{FE0E} {s}");
     }
     s
 }
@@ -342,7 +346,7 @@ pub fn tooltip(state: &UiState) -> (String, Vec<String>) {
                 ));
             }
             if let Some(b) = &state.busy {
-                lines.push(format!("⏳ {b}"));
+                lines.push(format!("⏳\u{FE0E} {b}"));
             }
             lines.push(format!("更新于 {}", s.fetched_at.format("%H:%M:%S")));
             (format!("GLMeter · {} 套餐", level_text(s)), lines)
